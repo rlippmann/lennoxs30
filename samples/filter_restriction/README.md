@@ -18,7 +18,6 @@ The package includes:
 - statistics sensors
 - template sensors
 - one binary sensor for possible filter restriction
-- one user-facing filter replacement event marker script
 - one snapshot collector automation
 - one watchdog automation
 - mode-specific RPM/CFM sample sensors suitable for Home Assistant long-term statistics
@@ -64,23 +63,7 @@ The package continuously collects accepted samples when the collector and watchd
 
 The collector can gather accepted samples without any user-marked replacement event. This means you can install the package, validate it, enable the collector and watchdog, and begin building history immediately.
 
-The current implementation does not perform true trend or step-change detection by itself. Instead, it records rolling sample data and can optionally record filter replacement events to support later comparison of pre/post replacement behavior.
-
-## Mark Filter Replaced
-
-The package includes a user-facing `Mark Filter Replaced` script.
-
-This script is an event marker, not a required baseline-generation step.
-
-When run, it:
-
-- records the replacement timestamp
-- records a `filter_replaced` event marker
-- optionally snapshots the current rolling means into existing baseline helpers when enough valid data already exists
-
-The script does not force a new sample capture. It uses whatever accepted rolling-average data already exists at the time you mark the event.
-
-Marking a replacement is still useful because it gives later analysis an explicit point for comparing pre/post filter behavior, even if the monitor had already been collecting data before the replacement.
+The current implementation does not perform true trend or step-change detection by itself. It records rolling sample data for comparing operating behavior before and after a physical filter change. The current Lennox S30 integration exposes the thermostat's filter reminder state separately; replacement tracking is intentionally not duplicated in this package.
 
 ## Build / Usage Notes
 
@@ -119,7 +102,7 @@ Marking a replacement is still useful because it gives later analysis an explici
   power/CFM samples, because blower power may legitimately report zero or be
   too coarsely quantized to serve as a gate.
 - Accepted-sample debug helpers record the last observed HVAC action, compressor Hz, cooling rate, heating rate, and live diagnostic level to make accepted captures easier to interpret during dogfooding.
-- The replacement marker can optionally refresh existing baseline helpers, but normal monitoring does not depend on that step.
+- The package does not record or reset filter replacement timestamps. Use the Lennox integration's reminder entities for thermostat-reported filter reminder state.
 
 Use the helper script to generate an installation-specific package:
 

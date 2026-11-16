@@ -6,7 +6,6 @@
 # - statistics sensors
 # - template sensors
 # - binary sensor
-# - one user-facing filter replacement event marker script
 # - snapshot automation
 # - watchdog automation
 #
@@ -90,10 +89,6 @@ input_datetime:
     name: SYSTEM_LABEL Filter Restriction Last Snapshot
     has_date: true
     has_time: true
-  SYSTEM_PREFIX_filter_last_replaced:
-    name: SYSTEM_LABEL Filter Restriction Filter Last Replaced
-    has_date: true
-    has_time: true
 
 input_select:
   SYSTEM_PREFIX_filter_last_sample_mode:
@@ -104,10 +99,6 @@ input_select:
       - heating
 
 input_text:
-  SYSTEM_PREFIX_filter_last_event:
-    name: SYSTEM_LABEL Filter Restriction Last Event
-    max: 64
-
   SYSTEM_PREFIX_filter_last_hvac_action:
     name: SYSTEM_LABEL Filter Restriction Last HVAC Action
     max: 32
@@ -363,10 +354,6 @@ sensor:
 
 template:
   - sensor:
-      - name: SYSTEM_LABEL Filter Restriction Last Replaced
-        unique_id: SYSTEM_PREFIX_filter_restriction_last_replaced
-        state: "{{ states('input_datetime.SYSTEM_PREFIX_filter_last_replaced') }}"
-
       - name: SYSTEM_LABEL Filter Restriction Last Snapshot
         unique_id: SYSTEM_PREFIX_filter_restriction_last_snapshot
         state: "{{ states('input_datetime.SYSTEM_PREFIX_filter_last_snapshot') }}"
@@ -480,64 +467,6 @@ template:
           {% else %}
             false
           {% endif %}
-
-script:
-  SYSTEM_PREFIX_mark_filter_replaced:
-    alias: "SYSTEM_LABEL Filter Restriction Monitor: Mark Filter Replaced"
-    mode: single
-    sequence:
-      # This event marker is optional. Monitoring and sample collection work
-      # without it, but the timestamp/event and any captured references can
-      # help later compare pre/post replacement behavior.
-      - action: input_datetime.set_datetime
-        target:
-          entity_id: input_datetime.SYSTEM_PREFIX_filter_last_replaced
-        data:
-          datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"
-
-      - action: input_text.set_value
-        target:
-          entity_id: input_text.SYSTEM_PREFIX_filter_last_event
-        data:
-          value: "filter_replaced"
-
-      - choose:
-          - conditions:
-              - condition: template
-                value_template: >
-                  {% set min_samples = states('input_number.SYSTEM_PREFIX_filter_min_samples_required') | int(10) %}
-                  {{ states('sensor.SYSTEM_PREFIX_filter_restriction_cool_rpm_per_cfm_mean') | float(0) > 0
-                     and states('sensor.SYSTEM_PREFIX_filter_restriction_cool_rpm_per_cfm_count') | int(0) >= min_samples }}
-            sequence:
-              - action: input_number.set_value
-                target:
-                  entity_id: input_number.SYSTEM_PREFIX_filter_baseline_cool_rpm_per_cfm
-                data:
-                  value: "{{ states('sensor.SYSTEM_PREFIX_filter_restriction_cool_rpm_per_cfm_mean') | float(0) }}"
-              - action: input_number.set_value
-                target:
-                  entity_id: input_number.SYSTEM_PREFIX_filter_baseline_cool_power_per_cfm
-                data:
-                  value: "{{ states('sensor.SYSTEM_PREFIX_filter_restriction_cool_power_per_cfm_mean') | float(0) }}"
-
-      - choose:
-          - conditions:
-              - condition: template
-                value_template: >
-                  {% set min_samples = states('input_number.SYSTEM_PREFIX_filter_min_samples_required') | int(10) %}
-                  {{ states('sensor.SYSTEM_PREFIX_filter_restriction_heat_rpm_per_cfm_mean') | float(0) > 0
-                     and states('sensor.SYSTEM_PREFIX_filter_restriction_heat_rpm_per_cfm_count') | int(0) >= min_samples }}
-            sequence:
-              - action: input_number.set_value
-                target:
-                  entity_id: input_number.SYSTEM_PREFIX_filter_baseline_heat_rpm_per_cfm
-                data:
-                  value: "{{ states('sensor.SYSTEM_PREFIX_filter_restriction_heat_rpm_per_cfm_mean') | float(0) }}"
-              - action: input_number.set_value
-                target:
-                  entity_id: input_number.SYSTEM_PREFIX_filter_baseline_heat_power_per_cfm
-                data:
-                  value: "{{ states('sensor.SYSTEM_PREFIX_filter_restriction_heat_power_per_cfm_mean') | float(0) }}"
 
 automation:
   - id: SYSTEM_PREFIX_lennox_filter_restriction_snapshot
